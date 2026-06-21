@@ -397,6 +397,7 @@ function showResult(type, recognizedText) {
   box.className = `result-box ${type}`;
   resultImg.src = document.getElementById('animal-img').src;
 
+  let ttsText = '';
   if (type === 'correct') {
     emoji.textContent = '🎉';
     label.className = 'result-label correct'; label.textContent = '정답이에요!';
@@ -404,7 +405,7 @@ function showResult(type, recognizedText) {
     animalEl.textContent = '';
     nextBtn.textContent = '다음 문제 →';
     nextBtn.onclick = nextQuestion;
-    speak('정답이에요! 잘했어요!');
+    ttsText = '정답이에요! 잘했어요!';
   } else if (type === 'retry') {
     emoji.textContent = '🔄';
     label.className = 'result-label retry'; label.textContent = '한 번 더!';
@@ -412,7 +413,7 @@ function showResult(type, recognizedText) {
     animalEl.textContent = '';
     nextBtn.textContent = '🎤 다시 말하기';
     nextBtn.onclick = doRetry;
-    speak('한 번 더 말해볼까요?');
+    ttsText = '한 번 더 말해볼까요?';
   } else {
     emoji.textContent = '😅';
     label.className = 'result-label wrong'; label.textContent = '아쉬워요!';
@@ -420,10 +421,11 @@ function showResult(type, recognizedText) {
     animalEl.textContent = `정답: ${currentAnimal.ko}`;
     nextBtn.textContent = '다음 문제 →';
     nextBtn.onclick = nextQuestion;
-    speak(`정답은 ${currentAnimal.ko}이에요.`);
+    ttsText = `정답은 ${currentAnimal.ko}이에요.`;
   }
 
   showScreen('result');
+  speak(ttsText);
 }
 
 function doRetry() {
