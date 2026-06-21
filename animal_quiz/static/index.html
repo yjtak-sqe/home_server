@@ -237,7 +237,6 @@ document.querySelectorAll('#chips-count .chip').forEach(c => {
 });
 
 document.getElementById('btn-start').addEventListener('click', startGame);
-document.getElementById('btn-next').addEventListener('click', nextQuestion);
 document.getElementById('btn-restart').addEventListener('click', () => showScreen('setup'));
 
 async function startGame() {
@@ -381,15 +380,15 @@ function showResult(type, recognizedText) {
   } else if (type === 'retry') {
     emoji.textContent = '🔄';
     label.className = 'result-label retry'; label.textContent = '한 번 더!';
-    answer.textContent = '다시 말해보세요!';
+    answer.textContent = recognizedText ? `"${recognizedText}" 로 들렸어요` : '인식이 안 됐어요';
     animalEl.textContent = '';
     nextBtn.textContent = '🎤 다시 말하기';
     nextBtn.onclick = doRetry;
   } else {
     emoji.textContent = '😅';
     label.className = 'result-label wrong'; label.textContent = '아쉬워요!';
-    answer.textContent = '정답은:';
-    animalEl.textContent = currentAnimal.ko;
+    answer.textContent = recognizedText ? `"${recognizedText}" 로 들렸어요` : '인식이 안 됐어요';
+    animalEl.textContent = `정답: ${currentAnimal.ko}`;
     nextBtn.textContent = '다음 문제 →';
     nextBtn.onclick = nextQuestion;
   }
