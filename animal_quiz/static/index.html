@@ -207,6 +207,8 @@ body {
 </div>
 
 <script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
 let animals = [];
 let queue = [];
 let settings = { time: 10, count: 10 };
@@ -216,10 +218,8 @@ let timerLeft = 0;
 let retryUsed = false;
 let score = 0;
 let totalAnswered = 0;
-let mediaStream = null;
-let mediaRecorder = null;
-let audioChunks = [];
-let recordingTimeout = null;
+let recognition = null;
+let recognitionDone = false;
 
 document.querySelectorAll('#chips-time .chip').forEach(c => {
   c.addEventListener('click', () => {
@@ -240,6 +240,10 @@ document.getElementById('btn-start').addEventListener('click', startGame);
 document.getElementById('btn-restart').addEventListener('click', () => showScreen('setup'));
 
 async function startGame() {
+  if (!SR) {
+    alert('이 브라우저는 음성인식을 지원하지 않아요.\nChrome 브라우저를 사용해 주세요.');
+    return;
+  }
   if (!animals.length) {
     const res = await fetch('/api/animals');
     animals = await res.json();
@@ -269,7 +273,7 @@ async function loadQuestion() {
   img.onerror = () => { img.src = ''; img.classList.remove('loading'); };
 
   startTimer();
-  await startRecording();
+  startListening();
 }
 
 function startTimer() {
@@ -279,7 +283,10 @@ function startTimer() {
   timerInterval = setInterval(() => {
     timerLeft--;
     updateTimerDisplay();
-    if (timerLeft <= 0) { clearInterval(timerInterval); }
+    if (timerLeft <= 0) {
+      clearInterval(timerInterval);
+      stopListening(); // onend → judgeAnswer('')
+    }
   }, 1000);
 }
 
@@ -289,22 +296,57 @@ function updateTimerDisplay() {
   el.classList.toggle('warning', timerLeft <= 3);
 }
 
-async function startRecording() {
-  try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch (e) {
+function startListening() {
+  recognitionDone = false;
+  recognition = new SR();
+  recognition.lang = 'ko-KR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 5;
+
+  recognition.onresult = (event) => {
+    if (recognitionDone) return;
+    recognitionDone = true;
+    clearInterval(timerInterval);
+
+    const results = event.results[0];
+    // 5개 후보 중 정답 포함 시 우선 선택
+    let bestText = results[0].transcript;
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].transcript.includes(currentAnimal.ko)) {
+        bestText = results[i].transcript;
+        break;
+      }
+    }
+
+    setMicStatus('done');
+    setTimeout(() => judgeAnswer(bestText), 200);
+  };
+
+  recognition.onerror = (event) => {
+    if (recognitionDone) return;
+    recognitionDone = true;
+    clearInterval(timerInterval);
     setMicStatus('error');
-    return;
-  }
-  audioChunks = [];
-  mediaRecorder = new MediaRecorder(mediaStream);
-  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-  mediaRecorder.onstop = submitAudio;
-  mediaRecorder.start();
+    setTimeout(() => judgeAnswer(''), 300);
+  };
+
+  recognition.onend = () => {
+    if (recognitionDone) return;
+    recognitionDone = true;
+    clearInterval(timerInterval);
+    judgeAnswer('');
+  };
+
+  recognition.start();
   setMicStatus('recording');
-  recordingTimeout = setTimeout(() => {
-    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
-  }, 5000);
+}
+
+function stopListening() {
+  if (recognition) {
+    try { recognition.stop(); } catch (e) {}
+    recognition = null;
+  }
 }
 
 function setMicStatus(state) {
@@ -313,9 +355,6 @@ function setMicStatus(state) {
   if (state === 'recording') {
     el.className = 'mic-status'; el.textContent = '🎤 자동으로 듣고 있어요!';
     wv.classList.remove('hidden');
-  } else if (state === 'thinking') {
-    el.className = 'mic-status thinking'; el.textContent = '🤔 생각 중...';
-    wv.classList.add('hidden');
   } else if (state === 'done') {
     el.className = 'mic-status done'; el.textContent = '✅ 인식 완료!';
     wv.classList.add('hidden');
@@ -323,26 +362,6 @@ function setMicStatus(state) {
     el.className = 'mic-status'; el.textContent = '⚠️ 마이크 오류';
     wv.classList.add('hidden');
   }
-}
-
-async function submitAudio() {
-  stopStream();
-  setMicStatus('thinking');
-  clearInterval(timerInterval);
-
-  const blob = new Blob(audioChunks, { type: 'audio/webm' });
-  const fd = new FormData();
-  fd.append('audio', blob, 'audio.webm');
-
-  let text = '';
-  try {
-    const res = await fetch('/api/transcribe', { method: 'POST', body: fd });
-    const data = await res.json();
-    text = data.text || '';
-  } catch (e) { text = ''; }
-
-  setMicStatus('done');
-  judgeAnswer(text);
 }
 
 function judgeAnswer(text) {
@@ -396,10 +415,10 @@ function showResult(type, recognizedText) {
   showScreen('result');
 }
 
-async function doRetry() {
+function doRetry() {
   showScreen('quiz');
   startTimer();
-  await startRecording();
+  startListening();
 }
 
 function nextQuestion() {
@@ -412,12 +431,8 @@ function showDone() {
   showScreen('done');
 }
 
-function stopStream() {
-  clearTimeout(recordingTimeout);
-  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
-}
-
 function showScreen(name) {
+  stopListening();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(`screen-${name}`).classList.add('active');
 }
