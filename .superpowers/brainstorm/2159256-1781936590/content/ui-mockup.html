@@ -1,0 +1,91 @@
+<h2>전체 UI 레이아웃 목업</h2>
+<p class="subtitle">대한민국 여행 지도 서비스 — 화면 구성 확인</p>
+
+<div class="mockup" style="max-width:900px;margin:0 auto;">
+  <div class="mockup-header">🗺️ 나의 대한민국 여행 지도 — http://서버IP:8094</div>
+  <div class="mockup-body" style="padding:0;background:#fff;border-radius:0 0 8px 8px;">
+
+    <!-- 상단 툴바 -->
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:#f8f8f8;border-bottom:1px solid #ddd;">
+      <span style="font-size:13px;color:#666;font-weight:600;">색상 선택</span>
+      <div style="display:flex;gap:6px;">
+        <div style="width:22px;height:22px;border-radius:50%;background:#4CAF50;border:2px solid #fff;box-shadow:0 0 0 2px #4CAF50;cursor:pointer;" title="초록"></div>
+        <div style="width:22px;height:22px;border-radius:50%;background:#2196F3;cursor:pointer;border:2px solid #fff;" title="파랑"></div>
+        <div style="width:22px;height:22px;border-radius:50%;background:#FF9800;cursor:pointer;border:2px solid #fff;" title="주황"></div>
+        <div style="width:22px;height:22px;border-radius:50%;background:#E91E63;cursor:pointer;border:2px solid #fff;" title="핑크"></div>
+        <div style="width:22px;height:22px;border-radius:50%;background:#9C27B0;cursor:pointer;border:2px solid #fff;" title="보라"></div>
+        <div style="width:20px;height:20px;border-radius:4px;border:2px dashed #999;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;" title="커스텀">+</div>
+      </div>
+      <div style="margin-left:auto;font-size:12px;color:#999;">방문 지역: <strong style="color:#333;">43</strong>개 / 전체 250개</div>
+    </div>
+
+    <!-- 메인 영역 -->
+    <div style="display:flex;min-height:520px;">
+
+      <!-- 지도 영역 -->
+      <div style="flex:1;position:relative;background:#fff;display:flex;align-items:center;justify-content:center;">
+        <!-- SVG 지도 간략 표현 -->
+        <svg viewBox="0 0 300 500" width="260" height="430" style="filter:drop-shadow(0 2px 8px rgba(0,0,0,0.08))">
+          <!-- 한국 지도 실루엣 (단순화) -->
+          <path d="M120,20 L160,15 L190,30 L200,60 L210,90 L220,130 L230,170 L225,210 L230,250 L220,290 L200,320 L180,350 L160,380 L140,400 L120,390 L100,370 L80,340 L70,300 L75,260 L80,220 L85,180 L90,140 L95,100 L100,60 Z" fill="none" stroke="#222" stroke-width="1.5"/>
+          <!-- 서울 (색칠됨) -->
+          <path d="M130,110 L150,108 L155,120 L145,128 L128,125 Z" fill="#4CAF50" stroke="#222" stroke-width="0.8" opacity="0.8"/>
+          <!-- 경기 일부 (색칠됨) -->
+          <path d="M110,100 L130,110 L128,125 L110,130 L100,120 Z" fill="#4CAF50" stroke="#222" stroke-width="0.8" opacity="0.6"/>
+          <path d="M150,108 L175,105 L178,122 L155,120 Z" fill="#4CAF50" stroke="#222" stroke-width="0.8" opacity="0.6"/>
+          <!-- 부산 (색칠됨) -->
+          <path d="M185,330 L200,325 L205,340 L190,348 L178,342 Z" fill="#2196F3" stroke="#222" stroke-width="0.8" opacity="0.8"/>
+          <!-- 제주 -->
+          <path d="M110,440 L145,435 L148,455 L112,458 Z" fill="none" stroke="#222" stroke-width="1.2"/>
+          <!-- 격자 느낌 (시/군/구 경계 암시) -->
+          <path d="M100,140 L200,140" stroke="#ddd" stroke-width="0.5"/>
+          <path d="M95,180 L215,180" stroke="#ddd" stroke-width="0.5"/>
+          <path d="M88,220 L220,220" stroke="#ddd" stroke-width="0.5"/>
+          <path d="M80,260 L225,260" stroke="#ddd" stroke-width="0.5"/>
+          <path d="M76,300 L222,300" stroke="#ddd" stroke-width="0.5"/>
+          <!-- 호버 예시 지역 (점선 강조) -->
+          <path d="M155,145 L180,143 L183,165 L157,167 Z" fill="rgba(255,235,59,0.3)" stroke="#F9A825" stroke-width="1.2" stroke-dasharray="3,2"/>
+          <text x="162" y="159" font-size="6" fill="#555">수원시</text>
+          <text x="133" y="118" font-size="5.5" fill="#fff" font-weight="bold">서울</text>
+          <text x="183" y="338" font-size="5.5" fill="#fff" font-weight="bold">부산</text>
+        </svg>
+
+        <!-- 컬러 피커 팝업 예시 -->
+        <div style="position:absolute;top:80px;left:50%;transform:translateX(-20px);background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px;box-shadow:0 4px 16px rgba(0,0,0,0.15);width:160px;z-index:10;">
+          <div style="font-size:11px;font-weight:600;color:#333;margin-bottom:6px;">수원시 색상 선택</div>
+          <div style="width:100%;height:80px;background:linear-gradient(to right, red, yellow, green, blue, violet);border-radius:4px;margin-bottom:6px;"></div>
+          <input type="range" style="width:100%;margin-bottom:6px;" />
+          <div style="display:flex;gap:6px;">
+            <div style="flex:1;background:#4CAF50;border-radius:4px;padding:4px;text-align:center;font-size:10px;color:#fff;cursor:pointer;">적용</div>
+            <div style="flex:1;background:#f0f0f0;border-radius:4px;padding:4px;text-align:center;font-size:10px;color:#666;cursor:pointer;">취소</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오른쪽 사이드 패널 (사진) -->
+      <div style="width:260px;border-left:1px solid #e8e8e8;background:#fafafa;display:flex;flex-direction:column;">
+        <div style="padding:10px 12px;border-bottom:1px solid #e8e8e8;">
+          <div style="font-size:13px;font-weight:700;color:#222;">📍 서울특별시</div>
+          <div style="font-size:11px;color:#999;margin-top:2px;">Immich에서 찾은 사진 128장</div>
+        </div>
+        <div style="padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow-y:auto;flex:1;">
+          <!-- 사진 썸네일 예시 -->
+          <div style="aspect-ratio:1;background:#e0e0e0;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🏙️</div>
+          <div style="aspect-ratio:1;background:#d0e8ff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🌸</div>
+          <div style="aspect-ratio:1;background:#ffe0cc;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🎑</div>
+          <div style="aspect-ratio:1;background:#e8ffd0;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🌿</div>
+          <div style="aspect-ratio:1;background:#f0e0ff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🌃</div>
+          <div style="aspect-ratio:1;background:#fff0d0;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:18px;">🍂</div>
+        </div>
+        <div style="padding:8px;border-top:1px solid #e8e8e8;text-align:center;">
+          <div style="font-size:11px;color:#1a73e8;cursor:pointer;">Immich에서 더 보기 →</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<p style="text-align:center;margin-top:16px;font-size:12px;color:#999;">
+  지역 클릭 → 컬러 피커 → 색 저장 | 색칠된 지역 클릭 → 오른쪽 패널에 Immich 사진 표시
+</p>

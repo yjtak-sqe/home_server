@@ -1,4 +1,6 @@
+import asyncio
 import json
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,27 +10,37 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import db
-from immich import ImmichClient
+from immich import ImmichClient, build_region_index
+
+logger = logging.getLogger("korea_travel_map")
 
 GEOJSON_PATH = Path(__file__).parent / "geojson" / "korea_sigun.geojson"
 immich_client: ImmichClient
-geojson_index: dict[str, dict] = {}  # region_name -> geometry
+region_photo_index: dict[str, list[str]] = {}  # region_name -> [asset_id, ...]
+
+REGION_LIMITS: dict[str, int] = {
+    "대구광역시": 1000,
+}
+
+
+async def _build_index_background(features: list):
+    global region_photo_index
+    logger.info("공간 인덱스 빌드 시작 (백그라운드)...")
+    region_photo_index = await build_region_index(immich_client, features)
+    logger.info(f"공간 인덱스 완료: {sum(len(v) for v in region_photo_index.values())}장 분류됨")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global immich_client, geojson_index
+    global immich_client
     db.init_db()
     immich_client = ImmichClient(
         os.environ["IMMICH_URL"],
         os.environ["IMMICH_API_KEY"],
     )
     if GEOJSON_PATH.exists():
-        data = json.loads(GEOJSON_PATH.read_text())
-        geojson_index = {
-            f["properties"]["name"]: f["geometry"]
-            for f in data["features"]
-        }
+        features = json.loads(GEOJSON_PATH.read_text())["features"]
+        asyncio.create_task(_build_index_background(features))
     yield
 
 
@@ -39,7 +51,11 @@ app = FastAPI(lifespan=lifespan)
 def get_geojson():
     if not GEOJSON_PATH.exists():
         raise HTTPException(status_code=500, detail="GeoJSON not found")
-    return Response(GEOJSON_PATH.read_text(), media_type="application/json")
+    return Response(
+        GEOJSON_PATH.read_text(),
+        media_type="application/json",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
 
 
 @app.get("/api/regions")
@@ -63,20 +79,16 @@ def delete_region(region_id: str):
     return {"ok": True}
 
 
-REGION_LIMITS: dict[str, int] = {
-    "대구광역시": 1000,
-}
-
 @app.get("/api/photos/{region_id}")
-async def get_photos(region_id: str):
-    geometry = geojson_index.get(region_id)
-    if not geometry:
+def get_photos(region_id: str):
+    if not region_photo_index:
+        raise HTTPException(status_code=503, detail="인덱스 준비 중입니다. 잠시 후 다시 시도하세요.")
+    ids = region_photo_index.get(region_id)
+    if ids is None:
         raise HTTPException(status_code=404, detail="Region not found")
-    results = await immich_client.search_by_region(region_id, geometry)
     limit = REGION_LIMITS.get(region_id)
-    if limit:
-        results = results[:limit]
-    return results
+    result = ids[:limit] if limit else ids
+    return [{"id": i} for i in result]
 
 
 @app.get("/api/thumbnails/{asset_id}")

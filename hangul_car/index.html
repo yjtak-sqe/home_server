@@ -42,6 +42,7 @@ body { background: #0a0a20; display: flex; justify-content: center; align-items:
   <span id="wordErr"></span>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+<script src="layout.js"></script>
 <script>
 const W = 900, H = 580;
 const CS = 92;
@@ -231,312 +232,64 @@ function preloadCarTextures(scene) {
   });
 }
 
-// ── 한글 자모 경로 정의 ──
-// path: [row, col] 배열, 인접 셀만 연결 (상하좌우)
-const CHARS = {
-  // ㄱ: 위 가로 + 오른 세로 (7칸, 4×4)
-  // X X X X
-  // . . . X
-  // . . . X
-  // . . . X
-  'ㄱ': { path:[[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3]], rows:4, cols:4 },
-
-  // ㄴ: 왼 세로 + 아래 가로 (7칸, 4×4)
-  // X . . .
-  // X . . .
-  // X . . .
-  // X X X X
-  'ㄴ': { path:[[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[3,3]], rows:4, cols:4 },
-
-  // ㄷ: 위 가로 + 왼 세로 + 아래 가로 (10칸, 4×4)
-  // X X X X
-  // X . . .
-  // X . . .
-  // X X X X
-  'ㄷ': { path:[[0,3],[0,2],[0,1],[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[3,3]], rows:4, cols:4 },
-
-  // ㄹ: 세 가로줄 + 교대 연결 (14칸, 5×4)
-  // X X X X
-  // . . . X
-  // X X X X
-  // X . . .
-  // X X X X
-  'ㄹ': { path:[[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[2,2],[2,1],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3]], rows:5, cols:4 },
-
-  // ㅁ: 직사각형 테두리 (12칸, 4×4)
-  // X X X X
-  // X . . X
-  // X . . X
-  // X X X X
-  'ㅁ': { path:[[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[3,2],[3,1],[3,0],[2,0],[1,0]], rows:4, cols:4 },
-
-  // ㅂ: 두 세로 기둥 + 두 가로 (strokes)
-  'ㅂ': { type:'strokes', strokes:[
-    {from:[0,0],   to:[3,0],   n:4},    // 왼쪽 기둥
-    {from:[0,3],   to:[3,3],   n:4},    // 오른쪽 기둥
-    {from:[1,0.5], to:[1,2.5], n:3},    // 위 가로
-    {from:[3,0.5], to:[3,2.5], n:3},    // 아래 가로
-  ], rows:4, cols:4 },
-
-  // ㅅ: 꼭대기 중앙에서 좌하/우하로 뻗는 대각선 두 획
-  'ㅅ': { type:'strokes', strokes:[
-    {from:[0,2], to:[3,0.5], n:5},
-    {from:[0,2], to:[3,3.5], n:5},
-  ], rows:4, cols:4 },
-
-  'ㅇ': { type:'circle', count:10 },
-
-  // ㅈ: 가로획 + 가로획 바로 아래에서 좌하/우하로 뻗는 두 대각선
-  'ㅈ': { type:'strokes', strokes:[
-    {from:[0,0],     to:[0,4],  n:5},
-    {from:[0.5,1.5], to:[3,0],  n:3},
-    {from:[0.5,2.5], to:[3,4],  n:3},
-  ], rows:4, cols:5 },
-  // ㅊ: 위 짧은 가로 + 가로획 + 가로획 바로 아래에서 두 대각선
-  'ㅊ': { type:'strokes', strokes:[
-    {from:[0,1.5],   to:[0,2.5], n:2},
-    {from:[1,0],     to:[1,4],   n:5},
-    {from:[1.5,1.5], to:[4,0],   n:3},
-    {from:[1.5,2.5], to:[4,4],   n:3},
-  ], rows:5, cols:5 },
-
-  // ㅋ: ㄱ + 중간 짧은 가로 (9칸, 4×4)
-  // X X X X
-  // . . . X
-  // . X X X
-  // . . . X
-  'ㅋ': { path:[[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[2,2],[2,1],[3,3]], rows:4, cols:4 },
-
-  // ㅌ: 세 가로줄 + 왼쪽 연결 (14칸, 5×4)
-  // X X X X
-  // X . . .
-  // X X X X
-  // X . . .
-  // X X X X
-  'ㅌ': { path:[[0,0],[0,1],[0,2],[0,3],[1,0],[2,0],[2,1],[2,2],[2,3],[3,0],[4,0],[4,1],[4,2],[4,3]], rows:5, cols:4 },
-
-  // ㅍ: H 모양 — 위/아래 가로 + 가운데 열 빈 두 기둥 (18칸, 4×5)
-  // X X X X X
-  // X X . X X
-  // X X . X X
-  // X X X X X
-  // ㅍ: 위/아래 전체 가로 + 안쪽 두 기둥(1열,3열) (14칸, 4×5)
-  // X X X X X
-  // . X . X .
-  // . X . X .
-  // X X X X X
-  'ㅍ': { path:[[0,0],[0,1],[1,1],[2,1],[3,1],[3,0],[3,2],[3,3],[3,4],[2,3],[1,3],[0,3],[0,4],[0,2]], rows:4, cols:5 },
-
-  // ㅎ: 위 점 + 가로 + 원 (9칸, 4×3)
-  // ㅎ: 짧은 위 대시 + 긴 가로 + ㅇ 테두리 (strokes)
-  'ㅎ': { type:'strokes', strokes:[
-    {from:[0,1.5], to:[0,2.5], n:2},    // 위 짧은 가로
-    {from:[1,0],   to:[1,4],   n:5},    // 긴 가로
-    {from:[2,1],   to:[2,3],   n:3},    // ㅇ 위
-    {from:[2.5,3], to:[3.5,3], n:2},    // ㅇ 오른쪽
-    {from:[4,3],   to:[4,1],   n:3},    // ㅇ 아래
-    {from:[3.5,1], to:[2.5,1], n:2},    // ㅇ 왼쪽
-  ], rows:5, cols:5 },
-
-  // ── 모음 ──
-  // ㅏ: 왼 세로 + 오른쪽 중간 가로 (7칸, 5×3)
-  // X . .
-  // X . .
-  // X X X
-  // X . .
-  // X . .
-  'ㅏ': { path:[[0,0],[1,0],[2,0],[2,1],[2,2],[3,0],[4,0]], rows:5, cols:3 },
-
-  // ㅑ: 왼 세로 + 가로 두 줄 (간격 한 칸)
-  'ㅑ': { type:'strokes', strokes:[
-    {from:[0,0], to:[5,0], n:6},   // 왼 세로
-    {from:[1,1], to:[1,2], n:2},   // 위 가로 (cols 1-2)
-    {from:[3,1], to:[3,2], n:2},   // 아래 가로 (cols 1-2, 한 칸 아래)
-  ], rows:6, cols:3 },
-
-  // ㅓ: 오른 세로 + 왼쪽 중간 가로 (7칸, 5×3)
-  // . . X
-  // . . X
-  // X X X
-  // . . X
-  // . . X
-  'ㅓ': { path:[[0,2],[1,2],[2,2],[2,1],[2,0],[3,2],[4,2]], rows:5, cols:3 },
-
-  // ㅕ: 오른 세로 + 가로 두 줄 (간격 한 칸)
-  'ㅕ': { type:'strokes', strokes:[
-    {from:[0,2], to:[5,2], n:6},   // 오른 세로
-    {from:[1,1], to:[1,0], n:2},   // 위 가로 (cols 1-0)
-    {from:[3,1], to:[3,0], n:2},   // 아래 가로 (cols 1-0)
-  ], rows:6, cols:3 },
-
-  // ㅗ: 아래 전체 가로 + 위 중앙 세로 (7칸, 3×5)
-  // . . X . .
-  // . . X . .
-  // X X X X X
-  'ㅗ': { path:[[0,2],[1,2],[2,2],[2,1],[2,0],[2,3],[2,4]], rows:3, cols:5 },
-
-  // ㅛ: 아래 전체 가로 + 위 두 세로 (9칸, 3×5)
-  // . X . X .
-  // . X . X .
-  // X X X X X
-  'ㅛ': { path:[[0,1],[1,1],[2,1],[2,0],[2,2],[2,3],[1,3],[0,3],[2,4]], rows:3, cols:5 },
-
-  // ㅜ: 위 전체 가로 + 아래 중앙 세로 (7칸, 3×5)
-  // X X X X X
-  // . . X . .
-  // . . X . .
-  'ㅜ': { path:[[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[2,2]], rows:3, cols:5 },
-
-  // ㅠ: 위 전체 가로 + 아래 두 세로 (9칸, 3×5)
-  // X X X X X
-  // . X . X .
-  // . X . X .
-  'ㅠ': { path:[[0,0],[0,1],[0,2],[0,3],[0,4],[1,3],[2,3],[1,1],[2,1]], rows:3, cols:5 },
-
-  // ㅡ: 가로줄 (6칸, 1×6)
-  'ㅡ': { path:[[0,0],[0,1],[0,2],[0,3],[0,4],[0,5]], rows:1, cols:6 },
-
-  // ㅣ: 세로줄 (6칸, 6×1)
-  'ㅣ': { path:[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0]], rows:6, cols:1 },
-};
-
-let wordCharDefs = null;  // 단어 모드: 미리 계산된 글자별 주차 레이아웃
-
-// ── 한글 음절 자모 분해 기반 주차 레이아웃 ──────────────────────────────────
-// 폰트/캔버스 의존 없이 유니코드 자모를 분해해서 CHARS 경로를 조합
-const _CHO  = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
-const _JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
-const _JONG = [null,'ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
-// 겹자음/합성모음 → CHARS에 있는 기본 자모로 매핑
-const _CHO_NORM  = {'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
-const _JUNG_NORM = {'ㅐ':'ㅏ','ㅒ':'ㅑ','ㅔ':'ㅓ','ㅖ':'ㅕ',
-                    'ㅘ':'ㅗ','ㅙ':'ㅗ','ㅚ':'ㅗ','ㅝ':'ㅜ','ㅞ':'ㅜ','ㅟ':'ㅜ','ㅢ':'ㅡ'};
-const _JONG_NORM = {'ㄲ':'ㄱ','ㄳ':'ㄱ','ㄵ':'ㄴ','ㄶ':'ㄴ',
-                    'ㄺ':'ㄹ','ㄻ':'ㄹ','ㄼ':'ㄹ','ㄽ':'ㄹ','ㄾ':'ㄹ','ㄿ':'ㄹ','ㅀ':'ㄹ',
-                    'ㅄ':'ㅂ','ㅆ':'ㅅ'};
-const _HORIZ_V   = new Set(['ㅗ','ㅛ','ㅜ','ㅠ','ㅡ']);
-
-// 자모 하나의 주차 레이아웃 (원/strokes 타입은 path 기반으로 변환)
-function _jamoDef(ch) {
-  if (!ch) return { path:[[0,0]], rows:1, cols:1 };
-  const key = _CHO_NORM[ch] || ch;
-  const d = CHARS[key];
-  if (!d) return { path:[[0,0],[0,1],[0,2]], rows:1, cols:3 };
-  if (d.type === 'circle') return { path:[[0,0],[0,1],[1,1],[1,0]], rows:2, cols:2 };
-  if (d.type === 'strokes') {
-    const seen = new Map();
-    d.strokes.forEach(({from, to, n}) => {
-      const count = n || 4;
-      for (let i = 0; i < count; i++) {
-        const t = count === 1 ? 0.5 : i / (count - 1);
-        const r = Math.round(from[0] + (to[0] - from[0]) * t);
-        const c = Math.round(from[1] + (to[1] - from[1]) * t);
-        seen.set(`${r},${c}`, [r, c]);
-      }
-    });
-    return { path: [...seen.values()], rows: d.rows, cols: d.cols };
+// ── 곡선 자모 레이아웃 (layout.js 사용) ──
+// 오프스크린 SVG path 로 획 길이를 측정해 자동차 주차 자리를 균등 샘플링한다.
+const _SVG_NS = 'http://www.w3.org/2000/svg';
+let _measPath = null;
+function _strokeMeasurer(d) {
+  if (!_measPath) {
+    const svg = document.createElementNS(_SVG_NS, 'svg');
+    svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
+    svg.style.position = 'absolute'; svg.style.left = '-9999px';
+    _measPath = document.createElementNS(_SVG_NS, 'path');
+    svg.appendChild(_measPath); document.body.appendChild(svg);
   }
-  return d;
+  _measPath.setAttribute('d', d);
+  return {
+    getTotalLength: () => _measPath.getTotalLength(),
+    getPointAtLength: (l) => _measPath.getPointAtLength(l),
+  };
 }
 
-// 한글 음절(가-힣)을 자모 분해해서 공간 배치된 복합 주차 레이아웃 생성
-function _syllableDef(ch) {
-  const code = ch.charCodeAt(0) - 0xAC00;
-  const jongIdx = code % 28;
-  const jungIdx = Math.floor(code / 28) % 21;
-  const choIdx  = Math.floor(code / 28 / 21);
+const CAR_SPACING = 74;   // 자동차 간격(px) — 슬롯 크기 기준
+const LOT_PAD = 18;
 
-  const choJ  = _CHO_NORM[_CHO[choIdx]]  || _CHO[choIdx];
-  const jungJ = _JUNG_NORM[_JUNG[jungIdx]] || _JUNG[jungIdx];
-  const jongRaw = _JONG[jongIdx];
-  const jongJ = jongRaw ? (_JONG_NORM[jongRaw] || jongRaw) : null;
-
-  const cd = _jamoDef(choJ);
-  const jd = _jamoDef(jungJ);
-  const nd = jongJ ? _jamoDef(jongJ) : null;
-
-  let cells, rows, cols;
-  if (_HORIZ_V.has(jungJ)) {
-    // 수평 모음(ㅗ,ㅛ,ㅜ,ㅠ,ㅡ): 초성 위, 중성 아래, 종성 더 아래
-    cols = Math.max(cd.cols, jd.cols, nd ? nd.cols : 0);
-    cells = [
-      ...cd.path.map(([r,c]) => [r, c]),
-      ...jd.path.map(([r,c]) => [r + cd.rows, c]),
-    ];
-    rows = cd.rows + jd.rows;
-    if (nd) { cells.push(...nd.path.map(([r,c]) => [r + rows, c])); rows += nd.rows; }
-  } else {
-    // 수직 모음(ㅏ,ㅑ,ㅓ,ㅕ,ㅣ): 초성 왼쪽, 중성 오른쪽, 종성 아래
-    const topRows = Math.max(cd.rows, jd.rows);
-    cells = [
-      ...cd.path.map(([r,c]) => [r, c]),
-      ...jd.path.map(([r,c]) => [r, c + cd.cols]),
-    ];
-    rows = topRows; cols = cd.cols + jd.cols;
-    if (nd) {
-      cells.push(...nd.path.map(([r,c]) => [r + topRows, c]));
-      rows += nd.rows; cols = Math.max(cols, nd.cols);
-    }
-  }
-  return { path: _buildSnakePath(cells), rows, cols };
+// 글자(자모/음절)를 곡선 주차 자리 배열로 변환.
+// 반환: { ox, oy, gw, gh, cs, slots:[{x,y,angle}] }
+function buildCarLayout(ch) {
+  const comp = HangulLayout.composeChar(ch);
+  const availW = W - 190 - 88;   // 장난감 통 영역 제외
+  const availH = H - 100;
+  // 합성글자(음절 가-힣)는 자모가 한 영역에 모여 칸이 뭉툭해지므로 간격을 절반(면적 1/4)으로
+  // 줄여 더 디테일하게. 단일 자모(자음/모음 탭)는 기존 크기 유지.
+  const code = ch.charCodeAt(0);
+  const isSyllable = ch.length === 1 && code >= 0xAC00 && code <= 0xD7A3;
+  const spacingPx = isSyllable ? CAR_SPACING / 2 : CAR_SPACING;
+  const scale = Math.min(availW / comp.w, availH / comp.h);
+  const gw = comp.w * scale, gh = comp.h * scale;
+  const ox = 44 + Math.max(0, (availW - gw) / 2);
+  const oy = Math.round((H - gh) / 2) + 12;
+  const spacingLocal = spacingPx / scale;
+  const slots = [];
+  comp.strokes.forEach((st) => {
+    const pts = HangulLayout.sampleStroke(_strokeMeasurer(st.d), { closed: st.closed, spacing: spacingLocal });
+    pts.forEach((p) => slots.push({
+      x: ox + (p.x + st.offX) * scale,
+      y: oy + (p.y + st.offY) * scale,
+      angle: p.angle,
+    }));
+  });
+  // 획 교차점에서 겹쳐 놓인 자동차를 하나로 합쳐 끊김 없이 이어지게.
+  const merged = HangulLayout.dedupeSlots(slots, spacingPx * 0.6);
+  return { ox, oy, gw, gh, cs: Math.round(spacingPx * 0.98), slots: merged };
 }
 
-function getCharDef(ch) {
-  if (CHARS[ch]) return CHARS[ch];
-  const code = ch.charCodeAt(0) - 0xAC00;
-  if (code >= 0 && code <= 11171) return _syllableDef(ch);  // 한글 음절
-  return { path:[[0,0],[0,1],[0,2],[1,2],[1,1],[1,0]], rows:2, cols:3 };  // 기타 기본값
-}
-
-// 채워진 셀들을 탐욕적 최근접 이웃으로 순서화 (뱀 경로)
-function _buildSnakePath(cells) {
-  const set = new Set(cells.map(([r,c])=>`${r},${c}`));
-  const visited = new Set();
-  const sorted = cells.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-  const path = [sorted[0]];
-  visited.add(`${sorted[0][0]},${sorted[0][1]}`);
-  while (path.length < cells.length) {
-    const [cr,cc] = path[path.length-1];
-    // 인접 셀 우선
-    let found = false;
-    for (const [nr,nc] of [[cr-1,cc],[cr,cc+1],[cr+1,cc],[cr,cc-1]]) {
-      const k=`${nr},${nc}`;
-      if (set.has(k)&&!visited.has(k)) { path.push([nr,nc]); visited.add(k); found=true; break; }
-    }
-    if (!found) {
-      // 가장 가까운 미방문 셀로 점프
-      let minD=Infinity, next=null;
-      for (const [r,c] of cells) {
-        if (!visited.has(`${r},${c}`)) {
-          const d=Math.abs(r-cr)+Math.abs(c-cc);
-          if (d<minD){minD=d;next=[r,c];}
-        }
-      }
-      if (!next) break;
-      path.push(next); visited.add(`${next[0]},${next[1]}`);
-    }
-  }
-  return path;
-}
+function carCountFor(ch) { return buildCarLayout(ch).slots.length; }
 
 const CHAR_GROUPS = {
   '자음': ['ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'],
   '모음': ['ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ'],
 };
-
-function cellAngle(path, i) {
-  let dR, dC;
-  if (i < path.length - 1) {
-    dR = path[i+1][0] - path[i][0];
-    dC = path[i+1][1] - path[i][1];
-  } else {
-    dR = path[i][0] - path[i-1][0];
-    dC = path[i][1] - path[i-1][1];
-  }
-  // 비인접 점프도 주요 방향으로 처리
-  if (Math.abs(dC) >= Math.abs(dR)) return dC >= 0 ? 90 : 270;
-  return dR > 0 ? 180 : 0;
-}
 
 // 배경음악
 const BGM = {
@@ -633,13 +386,15 @@ function startWordGame() {
 
   currentWord = [...raw];
   currentWordIdx = 0;
-  wordCharDefs = currentWord.map(ch => getCharDef(ch));  // 동기 계산 (자모 분해)
   hideWordUI();
 
   const game = window.__phaserGame;
   if (game) {
-    game.scene.getScene('Menu').cameras.main.fadeOut(220);
-    setTimeout(() => game.scene.start('Game', { ch: currentWord[0], wordMode: true }), 220);
+    // Menu 씬의 ScenePlugin 으로 시작해야 Menu 가 멈춤(stop). 전역 scene.start 는 Menu 를
+    // 멈추지 않아, 뒤에 살아있는 메뉴 탭/배경선택이 빈 공간 클릭을 가로채는 버그가 있었음.
+    const menu = game.scene.getScene('Menu');
+    menu.cameras.main.fadeOut(220);
+    setTimeout(() => menu.scene.start('Game', { ch: currentWord[0], wordMode: true }), 220);
   }
 }
 
@@ -658,7 +413,7 @@ class MenuScene extends Phaser.Scene {
   preload() { preloadCarTextures(this); }
 
   create() {
-    currentWord = null; currentWordIdx = 0; wordCharDefs = null;
+    currentWord = null; currentWordIdx = 0;
     hideWordUI();   // 메뉴 진입 시 wordUI 숨김 (Phaser 입력 활성)
     this._drawBg();
     this._drawTitle();
@@ -788,10 +543,7 @@ class MenuScene extends Phaser.Scene {
       this.add.text(cx,cy-12,ch,{
         fontSize:'62px',fontFamily:'"Malgun Gothic",sans-serif',color:textColor,
       }).setOrigin(0.5);
-      const def0 = CHARS[ch];
-      const cnt = def0.type==='circle' ? def0.count
-                : def0.type==='strokes' ? def0.strokes.reduce((s,k)=>s+(k.n||4),0)
-                : def0.path.length;
+      const cnt = carCountFor(ch);
       this.add.text(cx,cy+44,`🚗 ${cnt}대`,{
         fontSize:'12px',fontFamily:'"Malgun Gothic",sans-serif',color:subColor,
       }).setOrigin(0.5);
@@ -897,163 +649,35 @@ class GameScene extends Phaser.Scene {
   }
 
   _makeLot() {
-    // 단어 모드: 미리 계산된 레이아웃 사용 (fonts.ready 보장됨)
-    const def = (this.wordMode && wordCharDefs && wordCharDefs[currentWordIdx])
-      ? wordCharDefs[currentWordIdx]
-      : getCharDef(this.ch);
-    if (def.type === 'circle') this._makeCircleLot(def);
-    else if (def.type === 'strokes') this._makeStrokeLot(def);
-    else this._makePathLot(def);
-  }
-
-  _makePathLot({path, rows, cols}) {
-    const pad = 18;
-    // 그리드가 크면 셀 크기를 자동으로 줄여서 화면에 맞춤
-    const BOX_AREA = 190;  // 장난감 통 폭 + 여백
-    const maxByW = Math.floor((W - BOX_AREA - 44*2 - pad*2) / cols);
-    const maxByH = Math.floor((H - 100 - pad*2) / rows);
-    const cs = Math.min(CS, maxByW, maxByH);
-
-    const lotW = cols*cs - GAP + pad*2;
-    const lotH = rows*cs - GAP + pad*2;
-    const ox = 44, oy = Math.round((H - lotH)/2) + 12;
+    const { ox, oy, gw, gh, cs, slots } = buildCarLayout(this.ch);
+    const pad = LOT_PAD;
 
     const g = this.add.graphics();
-    this._drawAsphalt(g, ox-pad, oy-pad, lotW, lotH);
+    this._drawAsphalt(g, ox - pad, oy - pad, gw + pad * 2, gh + pad * 2);
 
-    // 글자 워터마크 (주차장 위에 희미하게 글자 표시)
-    const ghostSize = Math.min(lotW, lotH) * 0.78;
-    this.add.text(ox-pad + lotW/2, oy-pad + lotH/2, this.ch, {
-      fontSize: `${Math.round(ghostSize)}px`,
+    // 글자 워터마크
+    this.add.text(ox + gw / 2, oy + gh / 2, this.ch, {
+      fontSize: `${Math.round(Math.min(gw, gh) * 0.7)}px`,
       fontFamily: '"Malgun Gothic","Apple SD Gothic Neo",sans-serif',
       color: '#ffffff',
     }).setOrigin(0.5).setAlpha(0.07).setDepth(1);
 
-    this.add.text(
-      ox + (cols*cs - GAP)/2, oy - pad - 2,
-      this.ch + '  🔊',
-      {fontSize:'50px',fontFamily:'"Malgun Gothic",sans-serif',color:'#FFD700',stroke:'#1a1a00',strokeThickness:5}
-    ).setOrigin(0.5,1).setInteractive({useHandCursor:true})
-     .on('pointerdown',()=>speak(this.ch));
+    // 글자 + 발음 버튼
+    this.add.text(ox + gw / 2, oy - pad - 2, this.ch + '  🔊', {
+      fontSize: '50px', fontFamily: '"Malgun Gothic",sans-serif',
+      color: '#FFD700', stroke: '#1a1a00', strokeThickness: 5,
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => speak(this.ch));
 
-    path.forEach(([row, col], idx) => {
-      const angle = cellAngle(path, idx);
-      const cx = ox + col*cs + cs/2;
-      const cy = oy + row*cs + cs/2;
+    slots.forEach(({ x, y, angle }) => {
       const sg = this.add.graphics();
-      this._slotEmptyCs(sg, cx, cy, angle, cs);
-      const arrow = this.add.text(cx, cy, '↑', {fontSize:`${Math.round(cs*0.24)}px`,color:'#ffffff',alpha:0.35})
+      this._slotEmptyCs(sg, x, y, angle, cs);
+      const arrow = this.add.text(x, y, '↑', { fontSize: `${Math.round(cs * 0.24)}px`, color: '#ffffff', alpha: 0.35 })
         .setOrigin(0.5).setAngle(angle).setDepth(2);
-      this.slots.push({x:cx, y:cy, angle, filled:false, car:null, type:null, sg, arrow, cs});
+      this.slots.push({ x, y, angle, filled: false, car: null, type: null, sg, arrow, cs });
     });
-    this.totalSlots = path.length;
+    this.totalSlots = this.slots.length;
     this._lotCs = cs;
-  }
-
-  _makeStrokeLot({strokes, rows, cols}) {
-    const pad = 18;
-    const BOX_AREA = 190;
-    const maxByW = Math.floor((W - BOX_AREA - 44*2 - pad*2) / cols);
-    const maxByH = Math.floor((H - 100 - pad*2) / rows);
-    const cs = Math.min(CS, maxByW, maxByH);
-    const lotW = cols*cs + pad*2;
-    const lotH = rows*cs + pad*2;
-    const ox = 44, oy = Math.round((H - lotH)/2) + 12;
-
-    const g = this.add.graphics();
-    this._drawAsphalt(g, ox-pad, oy-pad, lotW, lotH);
-
-    const ghostSize = Math.min(lotW, lotH) * 0.78;
-    this.add.text(ox + lotW/2 - pad, oy + lotH/2 - pad, this.ch, {
-      fontSize: `${Math.round(ghostSize)}px`,
-      fontFamily: '"Malgun Gothic","Apple SD Gothic Neo",sans-serif',
-      color: '#ffffff',
-    }).setOrigin(0.5).setAlpha(0.07).setDepth(1);
-
-    this.add.text(
-      ox + (cols*cs)/2, oy - pad - 2,
-      this.ch + '  🔊',
-      {fontSize:'50px',fontFamily:'"Malgun Gothic",sans-serif',color:'#FFD700',stroke:'#1a1a00',strokeThickness:5}
-    ).setOrigin(0.5,1).setInteractive({useHandCursor:true})
-     .on('pointerdown',()=>speak(this.ch));
-
-    strokes.forEach(({from, to, n}) => {
-      const [r0,c0]=from, [r1,c1]=to;
-      const dr=r1-r0, dc=c1-c0;
-      const count=n||Math.max(2,Math.round(Math.sqrt(dr*dr+dc*dc)*1.8));
-      // Phaser 각도: 0°=위, 90°=오른쪽. 획 방향 (dc,dr) → atan2(dc,-dr)
-      const rawAngle=Math.atan2(dc,-dr)*180/Math.PI;
-      const angle=Math.round(rawAngle/45)*45;
-
-      for(let i=0;i<count;i++){
-        const t=count===1?0.5:i/(count-1);
-        const r=r0+dr*t, c=c0+dc*t;
-        const cx=ox+c*cs+cs/2;
-        const cy=oy+r*cs+cs/2;
-        const sg=this.add.graphics();
-        this._slotEmptyCs(sg,cx,cy,angle,cs);
-        const arrow=this.add.text(cx,cy,'↑',{fontSize:`${Math.round(cs*0.24)}px`,color:'#ffffff',alpha:0.35})
-          .setOrigin(0.5).setAngle(angle).setDepth(2);
-        this.slots.push({x:cx,y:cy,angle,filled:false,car:null,type:null,sg,arrow,cs});
-      }
-    });
-    this.totalSlots=this.slots.length;
-    this._lotCs=cs;
-  }
-
-  _makeCircleLot({count}) {
-    const carLen = CS * 0.94;  // slot height, not car size
-    const R = Math.round(count * carLen / (2 * Math.PI));
-    const cx = Math.round(W * 0.37), cy = Math.round(H / 2) + 8;
-    const outerR = R + CS * 0.58;
-    const innerR = R - CS * 0.58;
-
-    const g = this.add.graphics();
-    g.fillStyle(0x000000, 0.35); g.fillCircle(cx+5, cy+7, outerR);
-    g.fillStyle(0x3c3c3c); g.fillCircle(cx, cy, outerR);
-    g.fillStyle(0x424242, 0.5); g.fillCircle(cx, cy, outerR-3);
-    g.fillStyle(0x555555, 0.5);
-    for(let i=0;i<50;i++){
-      const a=(i/50)*Math.PI*2, r2=innerR+4+((i*37)%(outerR-innerR-8));
-      g.fillRect(cx+r2*Math.cos(a)-1, cy+r2*Math.sin(a)-1, 2, 2);
-    }
-    g.lineStyle(2.5, 0x606060, 0.8);
-    g.beginPath(); g.arc(cx,cy,outerR,-Math.PI*0.75,-Math.PI*0.25); g.strokePath();
-    g.lineStyle(2.5, 0x1a1a1a, 0.8);
-    g.beginPath(); g.arc(cx,cy,outerR,Math.PI*0.25,Math.PI*0.75); g.strokePath();
-    g.lineStyle(1.5, 0x505050, 0.8); g.strokeCircle(cx, cy, outerR);
-    if (innerR > 15) {
-      g.fillStyle(0x3d6b22); g.fillCircle(cx, cy, innerR);
-      g.fillStyle(0x4a7a2a, 0.7); g.fillCircle(cx, cy, innerR-4);
-      g.lineStyle(2, 0x2e5018, 0.7); g.strokeCircle(cx, cy, innerR);
-      g.fillStyle(0x426b20, 0.5);
-      for(let i=0;i<16;i++){
-        const a=(i/16)*Math.PI*2, r3=innerR*0.5;
-        g.fillRect(cx+r3*Math.cos(a)-1, cy+r3*Math.sin(a)-1, 3, 5);
-      }
-    }
-
-    this.add.text(cx, cy - outerR - 2, this.ch + '  🔊', {
-      fontSize:'50px', fontFamily:'"Malgun Gothic",sans-serif',
-      color:'#FFD700', stroke:'#1a1a00', strokeThickness:5,
-    }).setOrigin(0.5,1).setInteractive({useHandCursor:true})
-     .on('pointerdown',()=>speak(this.ch));
-
-    for (let i = 0; i < count; i++) {
-      const θ  = -Math.PI/2 + (i   / count) * 2*Math.PI;
-      const θn = -Math.PI/2 + ((i+1) / count) * 2*Math.PI;
-      const sx = cx + R * Math.cos(θ);
-      const sy = cy + R * Math.sin(θ);
-      const dx = Math.cos(θn) - Math.cos(θ);
-      const dy = Math.sin(θn) - Math.sin(θ);
-      const angle = Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360);
-      const sg = this.add.graphics();
-      this._slotEmpty(sg, sx, sy, angle);
-      const arrow = this.add.text(sx, sy, '↑', {fontSize:'20px',color:'#ffffff',alpha:0.35})
-        .setOrigin(0.5).setAngle(angle).setDepth(2);
-      this.slots.push({x:sx, y:sy, angle, filled:false, car:null, type:null, sg, arrow});
-    }
-    this.totalSlots = count;
   }
 
   _slotEmpty(g, cx, cy, angle, cs) { this._slotEmptyCs(g, cx, cy, angle, cs||CS); }

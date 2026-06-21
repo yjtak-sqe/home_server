@@ -233,20 +233,9 @@ services:
       - IMMICH_API_KEY=Dhy9YmizfgZtDYs8VEGzXq2D1EdD0DX12scBB4Ce1I
 
   # ──────────────────────────────────────────
-  # 동물 STT 서버 — faster-whisper (animal-quiz 내부 전용)
-  # 외부 포트 없음, Docker 내부 네트워크로만 통신
-  # ──────────────────────────────────────────
-  animal-stt:
-    build: ./animal_stt
-    image: animal-stt:latest
-    container_name: animal-stt
-    expose:
-      - "8095"
-    restart: unless-stopped
-
-  # ──────────────────────────────────────────
   # 동물 말하기 퀴즈 — 유아용 음성 퀴즈 게임
   # 접속: https://tak.tail9d038f.ts.net:8096
+  # STT: 브라우저 내장 Web Speech API (Chrome)
   # ──────────────────────────────────────────
   animal-quiz:
     build: ./animal_quiz
@@ -254,8 +243,6 @@ services:
     container_name: animal-quiz
     restart: unless-stopped
     env_file: .env
-    environment:
-      - STT_URL=http://animal-stt:8095
     volumes:
       - /etc/tailscale-certs:/certs:ro
     ports:
@@ -264,8 +251,6 @@ services:
       uvicorn main:app --host 0.0.0.0 --port 8096
       --ssl-keyfile /certs/tak.tail9d038f.ts.net.key
       --ssl-certfile /certs/tak.tail9d038f.ts.net.crt
-    depends_on:
-      - animal-stt
 
 volumes:
   homarr_config:
