@@ -1,1 +1,427 @@
-<h1>Animal Quiz</h1>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동물 말하기 퀴즈</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  background: linear-gradient(135deg, #fff9f0, #ffeedd);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.screen { display: none; width: 100%; max-width: 480px; padding: 24px; }
+.screen.active { display: block; }
+
+/* ── 설정 화면 ── */
+#screen-setup {
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  padding: 32px 28px;
+  text-align: center;
+}
+#screen-setup h1 { font-size: 26px; color: #333; margin-bottom: 6px; }
+#screen-setup .subtitle { color: #888; font-size: 14px; margin-bottom: 28px; }
+.setting-group { background: #f8f8f8; border-radius: 14px; padding: 16px; margin-bottom: 16px; text-align: left; }
+.setting-group label { font-size: 13px; color: #666; display: block; margin-bottom: 10px; font-weight: bold; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip {
+  background: #eee; border-radius: 20px; padding: 7px 16px;
+  font-size: 14px; color: #666; cursor: pointer; border: 2px solid transparent;
+  transition: all 0.15s;
+}
+.chip.selected { background: #ff9500; color: white; border-color: #ff9500; }
+#btn-start {
+  width: 100%; padding: 16px; border-radius: 14px; border: none;
+  background: #ff9500; color: white; font-size: 18px; font-weight: bold;
+  cursor: pointer; margin-top: 8px;
+  transition: background 0.15s;
+}
+#btn-start:hover { background: #e08800; }
+
+/* ── 퀴즈 화면 ── */
+#screen-quiz {
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  padding: 24px;
+  text-align: center;
+}
+.quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.progress { font-size: 14px; color: #888; background: #f0f0f0; padding: 4px 14px; border-radius: 20px; }
+.timer {
+  font-size: 15px; font-weight: bold; padding: 4px 16px;
+  border-radius: 20px; background: #ff6b35; color: white;
+  min-width: 64px; text-align: center;
+}
+.timer.warning { background: #ff2020; }
+.animal-image {
+  width: 100%; aspect-ratio: 1;
+  border-radius: 18px; object-fit: cover;
+  background: #f0f0f0;
+  margin-bottom: 16px;
+  border: 2px solid #eee;
+}
+.animal-image.loading { animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.mic-status {
+  border-radius: 12px; padding: 12px; font-size: 15px; font-weight: bold;
+  color: white; background: #ff4757; margin-bottom: 12px;
+}
+.mic-status.thinking { background: #1e90ff; }
+.mic-status.done { background: #2ed573; }
+.waveform { display: flex; align-items: center; justify-content: center; gap: 3px; height: 28px; margin-bottom: 8px; }
+.wave-bar {
+  width: 4px; background: #2ed573; border-radius: 2px;
+  animation: wave 0.6s infinite ease-in-out;
+}
+.wave-bar:nth-child(2) { animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { animation-delay: 0.15s; }
+.wave-bar:nth-child(6) { animation-delay: 0.25s; }
+.wave-bar:nth-child(7) { animation-delay: 0.05s; }
+@keyframes wave {
+  0%,100% { height: 6px; }
+  50% { height: 20px; }
+}
+.waveform.hidden { visibility: hidden; }
+
+/* ── 결과 화면 ── */
+#screen-result {
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  padding: 28px 24px;
+  text-align: center;
+}
+.result-box {
+  border-radius: 18px; padding: 20px; margin-bottom: 16px;
+  border: 3px solid transparent;
+}
+.result-box.correct { background: #f0fff4; border-color: #2ed573; }
+.result-box.retry   { background: #fff8f0; border-color: #ffa502; }
+.result-box.wrong   { background: #fff5f5; border-color: #ff6b81; }
+.result-emoji { font-size: 48px; margin-bottom: 8px; }
+.result-label { font-size: 20px; font-weight: bold; margin-bottom: 4px; }
+.result-label.correct { color: #2ed573; }
+.result-label.retry   { color: #ffa502; }
+.result-label.wrong   { color: #ff6b81; }
+.result-answer { font-size: 14px; color: #888; }
+.result-animal { font-size: 28px; font-weight: bold; color: #333; margin-top: 6px; }
+.result-image {
+  width: 140px; height: 140px; border-radius: 14px; object-fit: cover;
+  border: 2px solid #eee; margin: 12px auto; display: block;
+}
+#btn-next {
+  width: 100%; padding: 14px; border-radius: 14px; border: none;
+  background: #1e90ff; color: white; font-size: 16px; font-weight: bold;
+  cursor: pointer; transition: background 0.15s;
+}
+#btn-next:hover { background: #1a7fd4; }
+
+/* ── 완료 화면 ── */
+#screen-done {
+  background: white; border-radius: 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+  padding: 32px 24px; text-align: center;
+}
+#screen-done h2 { font-size: 24px; color: #333; margin: 12px 0 6px; }
+.score-display { font-size: 48px; font-weight: bold; color: #ff9500; margin: 16px 0; }
+#btn-restart {
+  width: 100%; padding: 14px; border-radius: 14px; border: none;
+  background: #ff9500; color: white; font-size: 16px; font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<!-- 설정 화면 -->
+<div id="screen-setup" class="screen active">
+  <h1>🐾 동물 말하기 퀴즈</h1>
+  <p class="subtitle">사진을 보고 동물 이름을 말해보세요!</p>
+  <div class="setting-group">
+    <label>⏱ 제한 시간</label>
+    <div class="chips" id="chips-time">
+      <div class="chip" data-val="5">5초</div>
+      <div class="chip selected" data-val="10">10초</div>
+      <div class="chip" data-val="15">15초</div>
+      <div class="chip" data-val="30">30초</div>
+    </div>
+  </div>
+  <div class="setting-group">
+    <label>📝 문제 수</label>
+    <div class="chips" id="chips-count">
+      <div class="chip selected" data-val="10">10개</div>
+      <div class="chip" data-val="20">20개</div>
+      <div class="chip" data-val="50">50개</div>
+    </div>
+  </div>
+  <button id="btn-start">🚀 게임 시작!</button>
+</div>
+
+<!-- 퀴즈 화면 -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-header">
+    <div class="progress" id="progress-text">1 / 10</div>
+    <div class="timer" id="timer-display">⏱ 10초</div>
+  </div>
+  <img id="animal-img" class="animal-image loading" src="" alt="동물 사진">
+  <div class="mic-status" id="mic-status">🎤 자동으로 듣고 있어요!</div>
+  <div class="waveform" id="waveform">
+    <div class="wave-bar" style="height:8px"></div>
+    <div class="wave-bar" style="height:14px"></div>
+    <div class="wave-bar" style="height:20px"></div>
+    <div class="wave-bar" style="height:12px"></div>
+    <div class="wave-bar" style="height:6px"></div>
+    <div class="wave-bar" style="height:18px"></div>
+    <div class="wave-bar" style="height:10px"></div>
+  </div>
+</div>
+
+<!-- 결과 화면 -->
+<div id="screen-result" class="screen">
+  <div class="result-box" id="result-box">
+    <div class="result-emoji" id="result-emoji">🎉</div>
+    <div class="result-label" id="result-label">정답이에요!</div>
+    <div class="result-answer" id="result-answer"></div>
+    <div class="result-animal" id="result-animal"></div>
+  </div>
+  <img id="result-img" class="result-image" src="" alt="">
+  <button id="btn-next">다음 문제 →</button>
+</div>
+
+<!-- 완료 화면 -->
+<div id="screen-done" class="screen">
+  <div style="font-size:56px">🏆</div>
+  <h2>퀴즈 완료!</h2>
+  <div class="score-display" id="score-display">0 / 0</div>
+  <p style="color:#888;margin-bottom:20px">잘했어요!</p>
+  <button id="btn-restart">🔄 다시 하기</button>
+</div>
+
+<script>
+let animals = [];
+let queue = [];
+let settings = { time: 10, count: 10 };
+let currentAnimal = null;
+let timerInterval = null;
+let timerLeft = 0;
+let retryUsed = false;
+let score = 0;
+let totalAnswered = 0;
+let mediaStream = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let recordingTimeout = null;
+
+document.querySelectorAll('#chips-time .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#chips-time .chip').forEach(x => x.classList.remove('selected'));
+    c.classList.add('selected');
+    settings.time = parseInt(c.dataset.val);
+  });
+});
+document.querySelectorAll('#chips-count .chip').forEach(c => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('#chips-count .chip').forEach(x => x.classList.remove('selected'));
+    c.classList.add('selected');
+    settings.count = parseInt(c.dataset.val);
+  });
+});
+
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('btn-next').addEventListener('click', nextQuestion);
+document.getElementById('btn-restart').addEventListener('click', () => showScreen('setup'));
+
+async function startGame() {
+  if (!animals.length) {
+    const res = await fetch('/api/animals');
+    animals = await res.json();
+  }
+  const shuffled = [...animals].sort(() => Math.random() - 0.5);
+  queue = shuffled.slice(0, settings.count);
+  score = 0;
+  totalAnswered = 0;
+  showScreen('quiz');
+  loadQuestion();
+}
+
+async function loadQuestion() {
+  if (!queue.length) { showDone(); return; }
+  currentAnimal = queue.shift();
+  retryUsed = false;
+  totalAnswered++;
+
+  const img = document.getElementById('animal-img');
+  img.src = '';
+  img.classList.add('loading');
+  document.getElementById('progress-text').textContent =
+    `${totalAnswered} / ${settings.count}`;
+
+  img.src = `/api/image?animal=${encodeURIComponent(currentAnimal.en)}&t=${Date.now()}`;
+  img.onload = () => img.classList.remove('loading');
+  img.onerror = () => { img.src = ''; img.classList.remove('loading'); };
+
+  startTimer();
+  await startRecording();
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerLeft = settings.time;
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    timerLeft--;
+    updateTimerDisplay();
+    if (timerLeft <= 0) { clearInterval(timerInterval); }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  el.textContent = `⏱ ${timerLeft}초`;
+  el.classList.toggle('warning', timerLeft <= 3);
+}
+
+async function startRecording() {
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    setMicStatus('error');
+    return;
+  }
+  audioChunks = [];
+  mediaRecorder = new MediaRecorder(mediaStream);
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+  mediaRecorder.onstop = submitAudio;
+  mediaRecorder.start();
+  setMicStatus('recording');
+  recordingTimeout = setTimeout(() => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+  }, 4000);
+}
+
+function setMicStatus(state) {
+  const el = document.getElementById('mic-status');
+  const wv = document.getElementById('waveform');
+  if (state === 'recording') {
+    el.className = 'mic-status'; el.textContent = '🎤 자동으로 듣고 있어요!';
+    wv.classList.remove('hidden');
+  } else if (state === 'thinking') {
+    el.className = 'mic-status thinking'; el.textContent = '🤔 생각 중...';
+    wv.classList.add('hidden');
+  } else if (state === 'done') {
+    el.className = 'mic-status done'; el.textContent = '✅ 인식 완료!';
+    wv.classList.add('hidden');
+  } else {
+    el.className = 'mic-status'; el.textContent = '⚠️ 마이크 오류';
+    wv.classList.add('hidden');
+  }
+}
+
+async function submitAudio() {
+  stopStream();
+  setMicStatus('thinking');
+  clearInterval(timerInterval);
+
+  const blob = new Blob(audioChunks, { type: 'audio/webm' });
+  const fd = new FormData();
+  fd.append('audio', blob, 'audio.webm');
+
+  let text = '';
+  try {
+    const res = await fetch('/api/transcribe', { method: 'POST', body: fd });
+    const data = await res.json();
+    text = data.text || '';
+  } catch (e) { text = ''; }
+
+  setMicStatus('done');
+  judgeAnswer(text);
+}
+
+function judgeAnswer(text) {
+  const correct = text.includes(currentAnimal.ko);
+  if (correct) {
+    score++;
+    showResult('correct', text);
+  } else if (!retryUsed) {
+    retryUsed = true;
+    showResult('retry', text);
+  } else {
+    showResult('wrong', text);
+  }
+}
+
+function showResult(type, recognizedText) {
+  const box = document.getElementById('result-box');
+  const emoji = document.getElementById('result-emoji');
+  const label = document.getElementById('result-label');
+  const answer = document.getElementById('result-answer');
+  const animalEl = document.getElementById('result-animal');
+  const resultImg = document.getElementById('result-img');
+  const nextBtn = document.getElementById('btn-next');
+
+  box.className = `result-box ${type}`;
+  resultImg.src = document.getElementById('animal-img').src;
+
+  if (type === 'correct') {
+    emoji.textContent = '🎉';
+    label.className = 'result-label correct'; label.textContent = '정답이에요!';
+    answer.textContent = `"${recognizedText || currentAnimal.ko}" ✓`;
+    animalEl.textContent = '';
+    nextBtn.textContent = '다음 문제 →';
+    nextBtn.onclick = nextQuestion;
+  } else if (type === 'retry') {
+    emoji.textContent = '🔄';
+    label.className = 'result-label retry'; label.textContent = '한 번 더!';
+    answer.textContent = '다시 말해보세요!';
+    animalEl.textContent = '';
+    nextBtn.textContent = '🎤 다시 말하기';
+    nextBtn.onclick = doRetry;
+  } else {
+    emoji.textContent = '😅';
+    label.className = 'result-label wrong'; label.textContent = '아쉬워요!';
+    answer.textContent = '정답은:';
+    animalEl.textContent = currentAnimal.ko;
+    nextBtn.textContent = '다음 문제 →';
+    nextBtn.onclick = nextQuestion;
+  }
+
+  showScreen('result');
+}
+
+async function doRetry() {
+  showScreen('quiz');
+  startTimer();
+  await startRecording();
+}
+
+function nextQuestion() {
+  showScreen('quiz');
+  loadQuestion();
+}
+
+function showDone() {
+  document.getElementById('score-display').textContent = `${score} / ${settings.count}`;
+  showScreen('done');
+}
+
+function stopStream() {
+  clearTimeout(recordingTimeout);
+  if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+}
+</script>
+</body>
+</html>
