@@ -10,3 +10,6 @@ catalog_manager/build/
 catalog_manager/dist/
 .DS_Store
 .env
+.claude/
+.superpowers/
+test.wav

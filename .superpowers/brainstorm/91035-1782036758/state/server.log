@@ -1,9 +1,0 @@
-{"type":"server-started","port":64739,"host":"0.0.0.0","url_host":"100.70.200.35","url":"http://100.70.200.35:64739","screen_dir":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content","state_dir":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/state"}
-{"type":"screen-added","file":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content/image-source.html"}
-{"source":"user-event","type":"click","text":"A\n    \n      무료 이미지 API (Unsplash / Pixabay)\n      실제 동물 사진 사용. 인터넷 연결 필요. 100종 커버 쉬움. API 키 필요.","choice":"a","id":null,"timestamp":1782036831857}
-{"type":"screen-added","file":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content/waiting-1.html"}
-{"type":"screen-added","file":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content/architecture.html"}
-{"source":"user-event","type":"click","text":"B ★추천\n    \n      FastAPI 앱 + 별도 STT 서버\n      FastAPI (HTML + API 프록시) + faster-whisper STT 서버 분리. 기존 TTS 서버 패턴과 동일.\n      \n        장점STT 서버 다른 게임에도 재사용hangul_car TTS 패턴과 일관성각 컨테이너 가벼움\n        단점\n        컨테이너 2개","choice":"b","id":null,"timestamp":1782037259777}
-{"type":"screen-added","file":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content/game-flow.html"}
-{"type":"screen-added","file":"/home/tak/home_server/.superpowers/brainstorm/91035-1782036758/content/game-flow-v2.html"}
-{"type":"server-stopped","reason":"idle timeout"}
