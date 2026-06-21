@@ -209,6 +209,14 @@ body {
 <script>
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+function speak(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR';
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+
 let animals = [];
 let queue = [];
 let settings = { time: 10, count: 10 };
@@ -396,6 +404,7 @@ function showResult(type, recognizedText) {
     animalEl.textContent = '';
     nextBtn.textContent = '다음 문제 →';
     nextBtn.onclick = nextQuestion;
+    speak('정답이에요! 잘했어요!');
   } else if (type === 'retry') {
     emoji.textContent = '🔄';
     label.className = 'result-label retry'; label.textContent = '한 번 더!';
@@ -403,6 +412,7 @@ function showResult(type, recognizedText) {
     animalEl.textContent = '';
     nextBtn.textContent = '🎤 다시 말하기';
     nextBtn.onclick = doRetry;
+    speak('한 번 더 말해볼까요?');
   } else {
     emoji.textContent = '😅';
     label.className = 'result-label wrong'; label.textContent = '아쉬워요!';
@@ -410,6 +420,7 @@ function showResult(type, recognizedText) {
     animalEl.textContent = `정답: ${currentAnimal.ko}`;
     nextBtn.textContent = '다음 문제 →';
     nextBtn.onclick = nextQuestion;
+    speak(`정답은 ${currentAnimal.ko}이에요.`);
   }
 
   showScreen('result');
@@ -433,6 +444,7 @@ function showDone() {
 
 function showScreen(name) {
   stopListening();
+  speechSynthesis.cancel();
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(`screen-${name}`).classList.add('active');
 }
