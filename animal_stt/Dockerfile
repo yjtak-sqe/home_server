@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir \
     python-multipart
 
 # 모델 미리 다운로드 (빌드 시 캐시)
-RUN python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')"
+RUN python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
 
 WORKDIR /app
 COPY main.py /app/main.py

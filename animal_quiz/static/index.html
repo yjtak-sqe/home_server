@@ -304,7 +304,7 @@ async function startRecording() {
   setMicStatus('recording');
   recordingTimeout = setTimeout(() => {
     if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
-  }, 4000);
+  }, 5000);
 }
 
 function setMicStatus(state) {
