@@ -232,6 +232,35 @@ services:
       - IMMICH_URL=http://host.docker.internal:2283
       - IMMICH_API_KEY=Dhy9YmizfgZtDYs8VEGzXq2D1EdD0DX12scBB4Ce1I
 
+  # ──────────────────────────────────────────
+  # 동물 STT 서버 — faster-whisper (animal-quiz 내부 전용)
+  # 외부 포트 없음, Docker 내부 네트워크로만 통신
+  # ──────────────────────────────────────────
+  animal-stt:
+    build: ./animal_stt
+    image: animal-stt:latest
+    container_name: animal-stt
+    expose:
+      - "8095"
+    restart: unless-stopped
+
+  # ──────────────────────────────────────────
+  # 동물 말하기 퀴즈 — 유아용 음성 퀴즈 게임
+  # 접속: http://서버IP:8096
+  # ──────────────────────────────────────────
+  animal-quiz:
+    build: ./animal_quiz
+    image: animal-quiz:latest
+    container_name: animal-quiz
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - STT_URL=http://animal-stt:8095
+    ports:
+      - "8096:8096"
+    depends_on:
+      - animal-stt
+
 volumes:
   homarr_config:
   homarr_icons:
