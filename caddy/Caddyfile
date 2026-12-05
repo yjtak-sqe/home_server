@@ -1,0 +1,26 @@
+# HTTPS 프록시 — Caddy 내부 CA(tls internal)로 자체 인증서 발급
+# 각 서비스는 컨테이너 내부에서 HTTP 로만 동작하고, Caddy 가 HTTPS 를 담당
+# 루트 인증서(기기에 설치하면 경고 사라짐): caddy_data 볼륨의 /data/caddy/pki/authorities/local/root.crt
+
+{
+	# IP 로 접속하면 브라우저가 SNI 를 보내지 않으므로 기본 인증서 지정
+	default_sni 192.168.0.100
+}
+
+# Vaultwarden
+https://192.168.0.100:8181 {
+	tls internal
+	reverse_proxy vaultwarden:80
+}
+
+# Wetty (웹 터미널)
+https://192.168.0.100:3000 {
+	tls internal
+	reverse_proxy wetty:3000
+}
+
+# 동물 말하기 퀴즈 (마이크 사용에 HTTPS 필요)
+https://192.168.0.100:8096 {
+	tls internal
+	reverse_proxy animal-quiz:8096
+}

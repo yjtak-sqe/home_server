@@ -85,10 +85,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ### 주요 경로
 - `docker-compose.yml` — 전체 서비스 정의
 - `catalog_manager/` — 와이프 업무용 웹앱 (core/ 로직 + FastAPI web/)
-- Tailscale 인증서: `/etc/tailscale-certs/tak.tail9d038f.ts.net.*`
+- HTTPS 프록시 설정: `caddy/Caddyfile` (Caddy 자체 인증서)
 - Immich 데이터: `/home/tak/immich-app/immich-data`
 
 ### 작업 규칙
 - 서비스 추가 시 항상 `docker-compose.yml` 에 추가하고 volumes 섹션도 업데이트
 - 새 서비스는 git pull 후 `docker compose up -d 서비스명` 으로 실행
-- HTTPS가 필요한 서비스는 `/etc/tailscale-certs` 볼륨 마운트 사용
+- HTTPS가 필요한 서비스는 포트를 직접 열지 말고 `caddy/Caddyfile` 에 블록 추가 + caddy 의 ports 에 등록

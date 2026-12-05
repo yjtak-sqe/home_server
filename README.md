@@ -10,14 +10,14 @@ Docker Compose로 구성된 홈 서버 인프라입니다.
 | **Portainer** | `http://서버IP:9000` | Docker 컨테이너 관리 |
 | **Glances** | `http://서버IP:61208` | CPU / RAM / 디스크 실시간 모니터링 |
 | **FileBrowser** | `http://서버IP:8080` | 웹 파일 탐색기 |
-| **Vaultwarden** | `https://tak.tail9d038f.ts.net:8181` | 비밀번호 관리자 (Bitwarden 호환, HTTPS) |
+| **Vaultwarden** | `https://서버IP:8181` | 비밀번호 관리자 (Bitwarden 호환, HTTPS) |
 | **카탈로그 교정** | `http://서버IP:8090` | 와이프 업무용 웹앱 ([상세](catalog_manager/web/README.md)) |
-| **Wetty** | `https://tak.tail9d038f.ts.net:3000` | 브라우저 웹 터미널 (HTTPS) |
+| **Wetty** | `https://서버IP:3000` | 브라우저 웹 터미널 (HTTPS) |
 | **Home Assistant** | `http://서버IP:8123` | IoT 기기 통합 제어 (삼성 SmartThings 연동) |
 | **Uptime Kuma** | `http://서버IP:3001` | 서비스 모니터링 + 이메일 알림 |
 | **Immich** | `http://서버IP:2283` | 사진 백업 및 공유 (Google Photos 대체) |
 
-> 서버IP: `100.70.200.35` (Tailscale: `tak.tail9d038f.ts.net`)
+> 서버IP: `192.168.0.100` (집 내부 네트워크 전용)
 
 ## 시작하기
 
@@ -43,14 +43,14 @@ docker compose up -d --build catalog-manager
 | Home Assistant | 첫 접속 시 직접 생성 | SmartThings 통합 연동 |
 | Uptime Kuma | 첫 접속 시 직접 생성 | Gmail SMTP 알림 설정 |
 
-## HTTPS 인증서 (Tailscale)
+## HTTPS 인증서 (Caddy 자체 인증서)
 
-Vaultwarden, Wetty는 Tailscale 인증서를 사용합니다. 인증서는 90일마다 갱신 필요:
+Vaultwarden(8181), Wetty(3000), animal-quiz(8096)는 `caddy` 컨테이너가 자체 인증서(`tls internal`)로 HTTPS를 처리합니다. 갱신은 자동입니다.
+
+기기에서 인증서 경고를 없애려면 루트 인증서를 꺼내 기기에 한 번 설치하세요:
 
 ```bash
-sudo tailscale cert tak.tail9d038f.ts.net
-sudo mv tak.tail9d038f.ts.net.* /etc/tailscale-certs/
-docker compose restart vaultwarden wetty
+docker cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
 ```
 
 ## 주요 경로
@@ -59,7 +59,7 @@ docker compose restart vaultwarden wetty
 |------|------|
 | `docker-compose.yml` | 전체 서비스 정의 |
 | `catalog_manager/` | 카탈로그 교정 웹앱 (FastAPI) |
-| `/etc/tailscale-certs/` | Tailscale HTTPS 인증서 |
+| `caddy/Caddyfile` | HTTPS 프록시 설정 |
 | `/home/tak/immich-app/immich-data` | Immich 사진 데이터 |
 | `~/data` | FileBrowser 쓰기 가능 폴더 |
 

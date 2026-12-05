@@ -68,7 +68,7 @@ services:
 
   # ──────────────────────────────────────────
   # Vaultwarden — 자체 호스팅 비밀번호 관리자
-  # 접속: https://tak.tail9d038f.ts.net:8181
+  # 접속: https://192.168.0.100:8181 (HTTPS 는 caddy 가 담당)
   # Bitwarden 앱/확장 프로그램과 호환
   # ──────────────────────────────────────────
   vaultwarden:
@@ -77,13 +77,8 @@ services:
     restart: unless-stopped
     volumes:
       - vaultwarden_data:/data
-      - /etc/tailscale-certs:/certs:ro
-    ports:
-      - "8181:8181"
     environment:
       - SIGNUPS_ALLOWED=true   # 계정 만든 후 false 로 변경 권장
-      - ROCKET_TLS={certs="/certs/tak.tail9d038f.ts.net.crt",key="/certs/tak.tail9d038f.ts.net.key"}
-      - ROCKET_PORT=8181
 
   # ──────────────────────────────────────────
   # 카탈로그 교정 시스템 — 웹 앱 (와이프 업무용)
@@ -104,24 +99,35 @@ services:
       - CATALOG_JOB_TTL=86400   # 결과 파일 보관 시간(초). 기본 24시간
 
   # ──────────────────────────────────────────
+  # Caddy — HTTPS 프록시 (자체 인증서, tls internal)
+  # Vaultwarden(8181) / Wetty(3000) / animal-quiz(8096) 의 HTTPS 담당
+  # 설정: ./caddy/Caddyfile
+  # ──────────────────────────────────────────
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "8181:8181"
+      - "3000:3000"
+      - "8096:8096"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # 내부 CA 루트 인증서 보관 (지우면 기기에 다시 설치 필요)
+
+  # ──────────────────────────────────────────
   # Wetty — 브라우저 웹 터미널
-  # 접속: https://tak.tail9d038f.ts.net:3000
+  # 접속: https://192.168.0.100:3000 (HTTPS 는 caddy 가 담당)
   # ──────────────────────────────────────────
   wetty:
     image: wettyoss/wetty:latest
     container_name: wetty
     restart: unless-stopped
-    volumes:
-      - /etc/tailscale-certs:/certs:ro
-    ports:
-      - "3000:3000"
     command: >
       --ssh-host=host.docker.internal
       --ssh-port=22
       --ssh-user=tak
       --base=/
-      --ssl-key=/certs/tak.tail9d038f.ts.net.key
-      --ssl-cert=/certs/tak.tail9d038f.ts.net.crt
 
   # ──────────────────────────────────────────
   # Home Assistant — 홈 IoT 통합 제어
@@ -153,7 +159,7 @@ services:
 
   # ──────────────────────────────────────────
   # code-server — 브라우저 VS Code IDE
-  # 접속: https://tak.tail9d038f.ts.net:8443
+  # 접속: http://서버IP:8443
   # 외부에서 브라우저로 완전한 VS Code 환경 사용
   # ──────────────────────────────────────────
   code-server:
@@ -230,11 +236,11 @@ services:
       - korea_travel_data:/data
     environment:
       - IMMICH_URL=http://host.docker.internal:2283
-      - IMMICH_API_KEY=Dhy9YmizfgZtDYs8VEGzXq2D1EdD0DX12scBB4Ce1I
+      - IMMICH_API_KEY=${IMMICH_API_KEY}   # 값은 .env 에 보관
 
   # ──────────────────────────────────────────
   # 동물 말하기 퀴즈 — 유아용 음성 퀴즈 게임
-  # 접속: https://tak.tail9d038f.ts.net:8096
+  # 접속: https://192.168.0.100:8096 (HTTPS 는 caddy 가 담당 — 마이크 사용에 필요)
   # STT: 브라우저 내장 Web Speech API (Chrome)
   # ──────────────────────────────────────────
   animal-quiz:
@@ -243,14 +249,7 @@ services:
     container_name: animal-quiz
     restart: unless-stopped
     env_file: .env
-    volumes:
-      - /etc/tailscale-certs:/certs:ro
-    ports:
-      - "8096:8096"
-    command: >
-      uvicorn main:app --host 0.0.0.0 --port 8096
-      --ssl-keyfile /certs/tak.tail9d038f.ts.net.key
-      --ssl-certfile /certs/tak.tail9d038f.ts.net.crt
+    command: uvicorn main:app --host 0.0.0.0 --port 8096
 
 volumes:
   homarr_config:
@@ -264,3 +263,4 @@ volumes:
   uptime_kuma_data:
   code_server_config:
   korea_travel_data:
+  caddy_data:
